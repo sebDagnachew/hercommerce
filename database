@@ -1,0 +1,104 @@
+-- Create Database
+CREATE DATABASE IF NOT EXISTS ArtisHub
+;
+USE ArtisHub
+;
+
+-- ----------------------
+-- 1. Users Table
+-- ----------------------
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  role ENUM('Seller','Customer') NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ----------------------
+-- 2. Categories Table
+-- ----------------------
+CREATE TABLE IF NOT EXISTS categories (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  category_name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- ----------------------
+-- 3. Products Table
+-- ----------------------
+CREATE TABLE IF NOT EXISTS products (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  seller_id INT NOT NULL,
+  category_id INT DEFAULT NULL,
+  product_name VARCHAR(150) NOT NULL,
+  description TEXT,
+  price DECIMAL(10,2) NOT NULL,
+  image VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (seller_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+);
+
+-- ----------------------
+-- 4. Orders Table
+-- ----------------------
+CREATE TABLE IF NOT EXISTS orders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  product_id INT NOT NULL,
+  customer_id INT NOT NULL,
+  quantity INT DEFAULT 1,
+  total_price DECIMAL(10,2) NOT NULL,
+  status ENUM('Pending','Processing','Completed','Cancelled') DEFAULT 'Pending',
+  order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ----------------------
+-- 5. Messages Table (Optional for seller-customer communication)
+-- ----------------------
+CREATE TABLE IF NOT EXISTS messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  sender_id INT NOT NULL,
+  receiver_id INT NOT NULL,
+  message TEXT NOT NULL,
+  is_read BOOLEAN DEFAULT FALSE,
+  sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ----------------------
+-- 6. Reviews Table (Optional product reviews)
+-- ----------------------
+CREATE TABLE IF NOT EXISTS reviews (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  product_id INT NOT NULL,
+  customer_id INT NOT NULL,
+  rating INT CHECK(rating BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ----------------------
+-- 7. Sample Data
+-- ----------------------
+-- Sample Categories
+INSERT INTO categories (category_name) VALUES
+('STEM Kits'),
+('Leather Goods'),
+('Handmade Jewelry'),
+('Home Decor');
+
+-- Sample Users
+INSERT INTO users (name,email,password,role) VALUES
+('John Seller','seller@example.com','hashed_password_here','Seller'),
+('Alice Customer','customer@example.com','hashed_password_here','Customer');
+
+-- Sample Products
+INSERT INTO products (seller_id,category_id,product_name,description,price,image) VALUES
+(1,2,'Traditional Leather Wallet','Handmade Ethiopian leather wallet',1200,'wallet.jpg'),
+(1,2,'Leather Messenger Bag','Authentic handcrafted bag',3500,'messenger_bag.jpg');
